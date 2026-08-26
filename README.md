@@ -8,15 +8,22 @@ abrí `index.html` con el navegador (doble click) y listo.**
 Elegís tu equipo, la computadora sortea el rival y elegís uno de los dos modos.
 **5 pelotas por sesión.**
 
-### 🧤 Modo ATAJAR (cámara del arquero, primera persona)
-- Estás parado en la línea, viendo venir al pateador de la CPU.
-- Movés el **mouse** para elegir a qué palo vas a volar.
-- **Click** o **Espacio** para volar.
-- Podés jugarte antes del remate (llegás más lejos pero adivinás a ciegas) o esperar a
-  ver la pelota y volar por reflejo (sabés adónde va, pero perdés alcance por el tiempo
-  de reacción). Cuanto más tarde volás, menos te estirás.
+### 🧤 Modo ATAJAR (cámara detrás del arco)
+- La cámara está apenas por debajo del travesaño, detrás de la red: ves **los dos palos**,
+  al arquero de espaldas y la corrida del pateador por dentro del arco.
+- **Deslizá** (mouse o dedo) para **parar al arquero donde quieras** sobre la línea. No se
+  teletransporta: camina, así que hay que anticipar.
+- La franja verde sobre la línea te muestra **hasta dónde llegás** volando desde ahí, y el
+  triángulo marca dónde estás parado.
+- **Click** o **Espacio** (o un **toque** en celular) para volar. Un manotazo corto sale
+  rápido; la palomita entera tarda más, así que pararse bien vale tanto como el reflejo.
+- Podés jugarte antes del remate o esperar a ver la pelota. Ojo con la **picadita al medio**:
+  castiga al que vuela temprano.
+- **C** cambia a la cámara en primera persona del arquero.
 
 ### ⚽ Modo PATEAR (cámara de transmisión, detrás del pateador)
+- El arquero rival **se mueve y te amaga** sobre la línea antes del remate, y ataja en serio:
+  a veces te lee la intención y a veces apuesta a un palo.
 - Apuntás con el **mouse**: la mira se dibuja sobre el arco, exactamente donde va a ir la pelota.
 - **Mantené click** para cargar la potencia (la barra sube y baja: soltá en el momento justo).
   Más potencia = más velocidad pero más error.
@@ -29,9 +36,16 @@ Elegís tu equipo, la computadora sortea el rival y elegís uno de los dos modos
 | `Click` / `Espacio` | Volar (atajar) · cargar y patear |
 | `A` `D` / `←` `→` | Comba |
 | `M` | Silenciar / activar sonido |
+| `C` | Cambiar la cámara del arquero |
 | `Esc` | Volver al menú |
 
-También funciona con **touch** en celular/tablet.
+En celular/tablet: **deslizá** para mover al arquero y **tocá** para volar; en modo patear,
+mantené el dedo para cargar la potencia.
+
+### Dificultad
+Tres niveles (**Fácil / Normal / Difícil**) que cambian todo lo que importa: el alcance y la
+velocidad del vuelo, el radio de atajada, cuánto te lee el arquero rival, y la puntería, la
+potencia y la cantidad de amagues del pateador de la CPU.
 
 ## Qué tiene adentro
 
@@ -40,6 +54,10 @@ También funciona con **touch** en celular/tablet.
   eliminación de caras traseras, iluminación direccional y niebla.
 - **Jugadores animados por esqueleto**: torso, cabeza, brazos y piernas articulados con
   articulaciones redondeadas, con animación procedural de carrera, remate y vuelo del arquero.
+- **Amagues de verdad**: el pateador mira un palo antes de rematar (a veces te miente) y puede
+  frenar la carrera (paradinha); el arquero baila sobre la línea antes del disparo.
+- **Puntería por rayo**: el puntero se convierte en un punto real del plano del arco
+  (inversa exacta de la transformación de cámara), así lo que ves apuntado es lo que pasa.
 - **Estadio nocturno**: cancha rayada, arco con red, tribunas con hinchada que se mueve,
   torres de iluminación, público, compañeros y árbitro.
 - **Sonido generado con Web Audio** (sin archivos): murmullo de la hinchada, silbato,

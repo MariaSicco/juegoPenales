@@ -42,6 +42,14 @@
   .team.sel{border-color:var(--acc);box-shadow:0 0 18px rgba(56,224,122,.35);background:rgba(56,224,122,.10)}
   .kit{height:26px;border-radius:6px;margin-bottom:7px;display:flex;overflow:hidden;border:1px solid rgba(0,0,0,.45)}
   .kit i{flex:1;display:block}
+  .diffs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .diff{cursor:pointer;border:2px solid rgba(255,255,255,.13);border-radius:11px;padding:8px 20px;
+    background:rgba(255,255,255,.04);transition:.15s;font-family:var(--f-disp);font-size:16px;
+    font-weight:600;letter-spacing:1.5px;min-width:120px}
+  .diff small{display:block;font-family:var(--f-body);font-size:11px;letter-spacing:0;opacity:.6;
+    font-weight:400;margin-top:2px}
+  .diff:hover{border-color:rgba(255,255,255,.45);transform:translateY(-2px)}
+  .diff.sel{border-color:var(--acc2);box-shadow:0 0 18px rgba(255,204,51,.28);background:rgba(255,204,51,.10)}
   .modes{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
   .mode{cursor:pointer;flex:1 1 250px;max-width:340px;border-radius:14px;padding:15px 16px;border:2px solid rgba(255,255,255,.14);
     background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));transition:.15s}
@@ -128,19 +136,25 @@
   </div>
 
   <div class="panel">
-    <h2>2 · Elegí el modo de juego</h2>
+    <h2>2 · Dificultad</h2>
+    <div class="diffs" id="diffRow"></div>
+  </div>
+
+  <div class="panel">
+    <h2>3 · Elegí el modo de juego</h2>
     <div class="modes">
       <div class="mode" data-mode="save">
         <div class="ico">🧤</div>
         <b>ATAJAR PENALES</b>
-        <small>Cámara del arquero en primera persona. Apuntá con el mouse y volá con
-        <kbd>click</kbd> o <kbd>espacio</kbd>. Te patean 5 penales.</small>
+        <small>Cámara detrás del arco: ves los palos y al arquero de espaldas.
+        <b>Deslizá</b> para pararlo donde quieras y volá con <kbd>click</kbd> o <kbd>espacio</kbd>.
+        <kbd>C</kbd> pasa a primera persona. Te patean 5 penales.</small>
       </div>
       <div class="mode" data-mode="shoot">
         <div class="ico">⚽</div>
         <b>PATEAR PENALES</b>
-        <small>Apuntá con el mouse, mantené <kbd>click</kbd> para cargar potencia y
-        <kbd>A</kbd>/<kbd>D</kbd> para la comba. 5 remates.</small>
+        <small>El arquero se mueve y te amaga sobre la línea. Apuntá al arco, mantené
+        <kbd>click</kbd> para la potencia y <kbd>A</kbd>/<kbd>D</kbd> para la comba. 5 remates.</small>
       </div>
     </div>
   </div>
@@ -338,6 +352,27 @@ function kitOf(team, isKeeper) {
            skin:hex2rgb(skin), hair:hex2rgb(hair), glove:hex2rgb(skin), boot:hex2rgb(pick(['#101010','#e8e8e8','#d61a1a','#1a4fd6'])) };
 }
 
+/* -------------------------------------------------------------- DIFICULTAD */
+// Todo lo que separa un partido fácil de uno exigente vive acá.
+const DIFFS = {
+  facil: { label:'FÁCIL',
+    catchUser:0.80, reachUser:2.85, moveUser:3.6, diveUser:0.85,   // arquero manejado por vos
+    catchCpu:0.62, reachCpu:2.40, cpuRead:0.16, diveCpu:1.20, cpuSide:0.50, cpuHigh:0.46,  // arquero CPU
+    cpuSpeed:[15,20], cpuErr:[0.18,0.60], cpuRun:[1.35,2.1],
+    cpuCorner:0.42, cpuTruth:0.78, cpuStutter:0.20, cpuPanenka:0.03 },
+  normal: { label:'NORMAL',
+    catchUser:0.68, reachUser:2.65, moveUser:3.1, diveUser:1.0,
+    catchCpu:0.70, reachCpu:2.70, cpuRead:0.26, diveCpu:0.95, cpuSide:0.60, cpuHigh:0.55,
+    cpuSpeed:[16,22], cpuErr:[0.08,0.42], cpuRun:[1.15,1.9],
+    cpuCorner:0.62, cpuTruth:0.55, cpuStutter:0.35, cpuPanenka:0.05 },
+  dificil: { label:'DIFÍCIL',
+    catchUser:0.58, reachUser:2.40, moveUser:2.7, diveUser:1.12,
+    catchCpu:0.78, reachCpu:2.90, cpuRead:0.34, diveCpu:0.82, cpuSide:0.66, cpuHigh:0.60,
+    cpuSpeed:[18,25], cpuErr:[0.04,0.24], cpuRun:[1.0,1.8],
+    cpuCorner:0.80, cpuTruth:0.40, cpuStutter:0.45, cpuPanenka:0.07 }
+};
+let DIFF = DIFFS.normal;
+
 /* ------------------------------------------------------------------- AUDIO */
 const Audio_ = {
   ctx:null, master:null, wet:null, dly:null, crowd:null, crowdG:null, on:true, ready:false,
@@ -442,6 +477,13 @@ const Audio_ = {
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7;
     const g = ctx.createGain(); this.env(g, t, 0.7, 0.002, 0.16);
     n.connect(f); f.connect(g); this.out(g, 0.7, 0.4); n.start(t); n.stop(t + 0.3);
+  },
+  dive() {   // roce del buzo al lanzarse
+    if (!this.ok()) return; const ctx = this.ctx, t = ctx.currentTime;
+    const n = ctx.createBufferSource(); n.buffer = this.noiseBuf(0.4);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2100; f.Q.value = 0.6;
+    const g = ctx.createGain(); this.env(g, t, 0.16, 0.05, 0.22);
+    n.connect(f); f.connect(g); this.out(g, 0.4, 0.15); n.start(t); n.stop(t + 0.5);
   },
   whistle() {
     if (!this.ok()) return; const ctx = this.ctx, t = ctx.currentTime;
@@ -737,13 +779,16 @@ function drawGoal() {
   pushMesh(M.post, m4t(GOAL_HW, 0, 0), {});
   pushMesh(M.bar, m4chain(m4t(-GOAL_HW, GOAL_H, 0), m4rz(-PI/2)), {});
   const D = 1.9, TOPD = 0.9;      // profundidad de la red
-  const NC = [225, 232, 238], TH = 0.022;
+  const NC = [225, 232, 238];
+  // vista desde atrás: la red queda entre la cámara y la jugada, así que se afina
+  const behind = cam.z < -0.5;
+  const TH = behind ? 0.015 : 0.022, NA = behind ? 0.26 : 0.5;
   const seg = (a, b) => {         // "cuerda" de red como quad finito
     const dir = vnorm(vsub(b, a));
     let up = Math.abs(dir.y) > 0.9 ? V(1,0,0) : V(0,1,0);
     let side = vnorm(V(dir.y*up.z - dir.z*up.y, dir.z*up.x - dir.x*up.z, dir.x*up.y - dir.y*up.x));
     side = vmul(side, TH);
-    pushQuad(vsub(a, side), vadd(a, side), vadd(b, side), vsub(b, side), NC, 0.5, 1);
+    pushQuad(vsub(a, side), vadd(a, side), vadd(b, side), vsub(b, side), NC, NA, 1);
   };
   const NX = 14, NY = 7;
   // fondo de la red (inclinado hacia atrás)
@@ -894,10 +939,14 @@ const G = {
 const ball = { p: V(0, BALL_R, SPOT_Z), v: V(0,0,0), acc: V(0,0,0), spin: 0, rot: m4id(), live: false, dead: false };
 const shooter = { x: 0.9, z: SPOT_Z + 2.6, face: PI, pose: newPose(), kit: null, runT: 0, kickT: -1, plantX: 0 };
 const keeper  = {
-  target: { x: 0, y: 1.05 }, diveStart: -1, dir: 0, committed: false,
-  handStart: { x: 0, y: 1.05 }, hand: { x: 0, y: 1.05 }, progress: 0,
-  kit: null, pose: newPose(), reactionPenalty: 0, resultDone: false
+  x: 0, vx: 0,                              // posición sobre la línea de gol
+  target: { x: 0, y: 1.02 },                // adónde llega la mano al volar
+  diveFrom: { x: 0, y: 1.02 }, diveDur: 0.42,
+  diveStart: -1, committed: false,
+  kit: null, resultDone: false,
+  feint: { amp: 1.5, freq: 1.6, ph: 0, bias: 0, jumpT: -1, jumpDir: 1, jumpAmp: 0, nextJump: 0 }
 };
+let camMode = 'back';                       // 'back' = detrás del arco · 'fp' = primera persona
 const teammates = [];
 let now = 0, last = 0, camShake = 0;
 let shotPlan = null;   // datos del remate en curso
@@ -911,6 +960,22 @@ const UI = {
   score: el('scoreBig'), nameA: el('nameA'), nameB: el('nameB'), dotA: el('dotA'), dotB: el('dotB'),
   modeBadge: el('modeBadge')
 };
+function buildDiffRow() {
+  const row = el('diffRow');
+  const desc = { facil: 'arquero rival lento', normal: 'partido parejo', dificil: 'te la van a hacer difícil' };
+  row.innerHTML = '';
+  for (const key of ['facil', 'normal', 'dificil']) {
+    const d = document.createElement('div');
+    d.className = 'diff' + (key === 'normal' ? ' sel' : '');
+    d.innerHTML = DIFFS[key].label + '<small>' + desc[key] + '</small>';
+    d.onclick = () => {
+      [...row.children].forEach(c => c.classList.remove('sel'));
+      d.classList.add('sel'); DIFF = DIFFS[key];
+    };
+    row.appendChild(d);
+  }
+  DIFF = DIFFS.normal;
+}
 function buildTeamGrid() {
   const grid = el('teamGrid');
   grid.innerHTML = '';
@@ -948,7 +1013,7 @@ function refreshHUD() {
   const isSave = G.mode === 'save';
   UI.nameA.textContent = G.teamUser.n; UI.dotA.style.background = G.teamUser.s;
   UI.nameB.textContent = G.teamCpu.n;  UI.dotB.style.background = G.teamCpu.s;
-  UI.modeBadge.textContent = isSave ? '🧤 ATAJANDO  ' + G.shot + '/' + G.total : '⚽ PATEANDO  ' + G.shot + '/' + G.total;
+  UI.modeBadge.textContent = (isSave ? '🧤 ATAJANDO  ' : '⚽ PATEANDO  ') + G.shot + '/' + G.total + '  ·  ' + DIFF.label;
   UI.score.textContent = isSave
     ? ('ATAJADAS ' + G.scoreUser + '  ·  GOLES ' + G.scoreCpu)
     : ('GOLES ' + G.scoreUser + '  ·  ' + G.scoreCpu + ' ATAJADOS');
@@ -968,7 +1033,11 @@ function updateAim(cx, cy) {
   G.aimY = 1 - pointer.y;
 }
 cv.addEventListener('mousemove', e => updateAim(e.clientX, e.clientY));
-cv.addEventListener('touchmove', e => { const t = e.touches[0]; updateAim(t.clientX, t.clientY); e.preventDefault(); }, { passive:false });
+cv.addEventListener('touchmove', e => {
+  const t = e.touches[0]; updateAim(t.clientX, t.clientY);
+  if (touchInfo) touchInfo.moved = Math.max(touchInfo.moved, Math.hypot(t.clientX - touchInfo.x, t.clientY - touchInfo.y));
+  e.preventDefault();
+}, { passive:false });
 
 function pressDown(e) {
   Audio_.init(); Audio_.resume();
@@ -987,14 +1056,29 @@ function pressUp() {
 }
 cv.addEventListener('mousedown', pressDown);
 window.addEventListener('mouseup', pressUp);
-cv.addEventListener('touchstart', e => { const t = e.touches[0]; updateAim(t.clientX, t.clientY); pressDown(e); e.preventDefault(); }, { passive:false });
-window.addEventListener('touchend', e => { pressUp(); }, { passive:false });
+let touchInfo = null;
+cv.addEventListener('touchstart', e => {
+  const t = e.touches[0]; updateAim(t.clientX, t.clientY);
+  touchInfo = { x: t.clientX, y: t.clientY, t0: performance.now(), moved: 0 };
+  if (G.mode !== 'save') pressDown(e);          // atajando, el toque recién cuenta al soltar
+  else { Audio_.init(); Audio_.resume(); }
+  e.preventDefault();
+}, { passive:false });
+window.addEventListener('touchend', () => {
+  if (G.mode !== 'save') pressUp();
+  else if (touchInfo && performance.now() - touchInfo.t0 < 340 && touchInfo.moved < 26) tryDive();
+  touchInfo = null;
+}, { passive:false });
 
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); pressDown(e); }
   if (e.code === 'KeyM') { const on = Audio_.toggle(); flashHint(on ? 'SONIDO ON' : 'SONIDO OFF'); }
+  if (e.code === 'KeyC' && G.mode === 'save') {
+    camMode = camMode === 'back' ? 'fp' : 'back';
+    flashHint(camMode === 'back' ? 'CÁMARA: DETRÁS DEL ARCO' : 'CÁMARA: PRIMERA PERSONA');
+  }
   if (e.code === 'Escape') backToMenu();
 });
 window.addEventListener('keyup', e => {
@@ -1040,9 +1124,11 @@ function nextShot() {
   G.shot++;
   ball.p = V(0, BALL_R, SPOT_Z); ball.v = V(0,0,0); ball.acc = V(0,0,0);
   ball.live = false; ball.dead = false; ball.rot = m4id(); ball.spin = 0;
-  keeper.diveStart = -1; keeper.progress = 0; keeper.committed = false; keeper.resultDone = false;
-  keeper.hand = { x: 0, y: 1.05 }; keeper.handStart = { x: 0, y: 1.05 };
-  keeper.target = { x: 0, y: 1.05 }; keeper.reactionPenalty = 0;
+  keeper.diveStart = -1; keeper.committed = false; keeper.resultDone = false;
+  keeper.x = 0; keeper.vx = 0;
+  keeper.target = { x: 0, y: 1.02 }; keeper.diveFrom = { x: 0, y: 1.02 }; keeper.diveDur = 0.42;
+  keeper.feint = { amp: rnd(0.35, 0.85), freq: rnd(1.4, 2.6), ph: rnd(0, TAU), bias: rnd(-0.25, 0.25),
+                   jumpT: -1, jumpDir: 1, jumpAmp: 0, nextJump: now + rnd(0.4, 1.1) };
   shooter.runT = 0; shooter.kickT = -1;
   camShake = 0;
   shotPlan = null;
@@ -1052,18 +1138,26 @@ function nextShot() {
   if (G.mode === 'save') {
     keeper.kit = G.kitUserGk;
     shooter.kit = G.kitCpuField;
-    // el CPU decide su remate
-    const zoneX = pick([-1, -0.72, -0.45, 0, 0.45, 0.72, 1]);
-    const high = Math.random();
-    const ty = high < 0.34 ? rnd(0.25, 0.7) : high < 0.78 ? rnd(0.8, 1.7) : rnd(1.75, 2.35);
-    const tx = zoneX * rnd(2.5, 3.45);
-    const power = rnd(0.45, 1.0);
+    // El pateador de la CPU arma su jugada: rincón, altura, amague y hasta una picadita.
+    const panenka = Math.random() < DIFF.cpuPanenka;
+    const corner = Math.random() < DIFF.cpuCorner;
+    let tx, ty, speed;
+    if (panenka) {                                   // picadita al medio: castiga al que vuela temprano
+      tx = rnd(-0.55, 0.55); ty = rnd(0.95, 1.75); speed = rnd(11, 13.5);
+    } else {
+      tx = corner ? pick([-1, 1]) * rnd(2.6, 3.45) : pick([-1, -0.5, 0.5, 1]) * rnd(0.2, 2.0);
+      const high = Math.random();
+      ty = high < 0.40 ? rnd(0.15, 0.65) : high < 0.84 ? rnd(0.7, 1.6) : rnd(1.7, 2.3);
+      speed = rnd(DIFF.cpuSpeed[0], DIFF.cpuSpeed[1]);
+    }
     shotPlan = {
-      target: { x: tx, y: ty },
-      speed: 19 + power * 8,
+      target: { x: tx, y: ty }, speed, panenka,
       curve: rnd(-0.75, 0.75),
-      err: Math.random() < 0.07 ? rnd(0.7, 1.5) : rnd(0.05, 0.40),
-      runDur: rnd(0.85, 1.45),
+      err: Math.random() < 0.06 ? rnd(0.7, 1.5) : rnd(DIFF.cpuErr[0], DIFF.cpuErr[1]),
+      runDur: rnd(DIFF.cpuRun[0], DIFF.cpuRun[1]),
+      // mira a un palo antes de pegarle: a veces dice la verdad y a veces te vende un amague
+      tell: (Math.random() < DIFF.cpuTruth ? 1 : -1) * Math.sign(tx || 1),
+      stutter: Math.random() < DIFF.cpuStutter,
       approachSide: Math.sign(tx || 1) * (Math.random() < 0.72 ? 1 : -1)
     };
     shooter.x = -shotPlan.approachSide * rnd(0.8, 1.6);
@@ -1074,7 +1168,7 @@ function nextShot() {
   } else {
     keeper.kit = G.kitCpuGk;
     shooter.kit = G.kitUserField;
-    shooter.x = 1.35; shooter.z = SPOT_Z + 2.9;
+    shooter.x = 2.1; shooter.z = SPOT_Z + 3.0;
     G.state = 'aim'; G.t = 0; G.power = 0; G.curve = 0;
     setMsg('PENAL ' + G.shot, '#fff', 'APUNTÁ Y CARGÁ LA POTENCIA');
     Audio_.whistle();
@@ -1082,13 +1176,52 @@ function nextShot() {
   setTimeout(clearMsg, 1300);
 }
 function aimToGoalPoint() {
-  // convierte el puntero en un punto del plano del arco
+  // reserva: mapeo directo pantalla -> arco (se usa en primera persona, donde el arco queda atrás)
   const x = G.aimX * 5.0;
   const y = clamp(G.aimY * 3.4 - 0.15, 0.05, 3.1);
   return { x, y };
 }
+// Rayo desde la cámara a través del puntero (inversa exacta de toCam)
+function screenRayDir(px, py) {
+  let x = (px - W / 2) / focal, y = (H / 2 - py) / focal, z = 1;
+  if (cam.roll) {
+    const cr = Math.cos(cam.roll), sr = Math.sin(cam.roll);
+    const nx = x * cr - y * sr; y = x * sr + y * cr; x = nx;
+  }
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const wy = y * cp + z * sp, z1 = -y * sp + z * cp;
+  const cw = Math.cos(cam.yaw), sw = Math.sin(cam.yaw);
+  return V(x * cw + z1 * sw, wy, -x * sw + z1 * cw);
+}
+// Dónde cruza ese rayo el plano del arco (z = 0)
+function screenToGoalPlane(px, py) {
+  const d = screenRayDir(px, py);
+  if (d.z <= 0.05) return null;
+  const t = -cam.z / d.z;
+  if (t <= 0) return null;
+  return { x: cam.x + d.x * t, y: cam.y + d.y * t };
+}
+// Punto del arco al que estás apuntando (arquero)
+function keeperAimPoint() {
+  if (camMode === 'back') {
+    const g = screenToGoalPlane(pointer.x * W, pointer.y * H);
+    if (g) return { x: clamp(g.x, -4.8, 4.8), y: clamp(g.y, 0.05, 3.0) };
+  }
+  return aimToGoalPoint();
+}
+// Punto del arco al que estás apuntando (pateador)
+function shooterAimPoint() {
+  const g = screenToGoalPlane(pointer.x * W, pointer.y * H);
+  if (g) return { x: clamp(g.x, -6.5, 6.5), y: clamp(g.y, 0.05, 4.4) };
+  return aimToGoalPoint();
+}
+// Adónde llegaría realmente la mano si volás ahora (limitado por el alcance desde donde estás parado)
+function clampToReach(aim, reach, fromX) {
+  const tx = clamp(clamp(aim.x, fromX - reach, fromX + reach), -3.7, 3.7);
+  return { x: tx, y: clamp(aim.y, 0.05, 2.5) };
+}
 function launchUserShot() {
-  const t = aimToGoalPoint();
+  const t = shooterAimPoint();
   const power = G.power;
   const speed = 17.5 + power * 13.5;
   const err = (0.06 + power * 0.55) * (1 - 0.25);
@@ -1122,56 +1255,73 @@ function doKick() {
   G.state = 'flight'; G.t = 0;
   Audio_.kick();
   camShake = 0.5;
-  // arquero CPU decide
+  // El arquero CPU decide desde donde quedó parado tras el amague: si se fue para un lado, pierde el otro.
   if (G.mode === 'shoot') {
-    const readChance = 0.30;
-    let dirX, dirY;
-    if (Math.random() < readChance) {
-      dirX = p.target.x * rnd(0.75, 1.12); dirY = p.target.y * rnd(0.8, 1.15);
+    let aim;
+    if (Math.random() < DIFF.cpuRead) {
+      aim = { x: tgt.x * rnd(0.88, 1.08), y: tgt.y * rnd(0.88, 1.12) };   // le leyó la intención
     } else {
-      dirX = pick([-1, -1, -0.55, 0, 0.55, 1, 1]) * rnd(2.4, 3.5);
-      dirY = rnd(0.15, 2.0);
+      // apuesta: acierta el palo y la altura con la frecuencia que marca la dificultad
+      const sgn = (tgt.x >= 0 ? 1 : -1) * (Math.random() < DIFF.cpuSide ? 1 : -1);
+      const ax = sgn * (Math.abs(tgt.x) > 1.2 ? rnd(1.9, 3.4) : rnd(0.3, 1.6));
+      const ay = Math.random() < DIFF.cpuHigh
+        ? clamp(tgt.y + rnd(-0.45, 0.45), 0.05, 2.3)
+        : (tgt.y < 1.1 ? rnd(1.2, 2.1) : rnd(0.1, 0.8));
+      aim = { x: ax, y: ay };
     }
-    keeper.target = { x: clamp(dirX, -3.5, 3.5), y: clamp(dirY, 0.05, 2.4) };
-    keeper.diveStart = now + rnd(-0.06, 0.16);
-    keeper.committed = true;
+    commitDive(aim, DIFF.reachCpu, now + rnd(-0.10, 0.08), DIFF.diveCpu);
   }
 }
-function tryDive() {
-  if (G.mode !== 'save') return;
-  if (keeper.committed) return;
-  if (G.state !== 'prep' && G.state !== 'runup' && G.state !== 'flight') return;
-  const t = aimToGoalPoint();
-  keeper.target = { x: clamp(t.x, -3.55, 3.55), y: clamp(t.y, 0.05, 2.45) };
-  keeper.diveStart = now;
+const keeperRestHand = () => ({ x: keeper.x, y: 1.02 });
+// Lanza el vuelo desde donde el arquero está parado. Cuanto más lejos, más tarda: pararse bien vale.
+function commitDive(aim, reach, startAt, durScale) {
+  const from = keeperRestHand();
+  const t = clampToReach(aim, reach, from.x);
+  const dist = Math.hypot(t.x - from.x, t.y - from.y);
+  keeper.diveFrom = from;
+  keeper.target = t;
+  // un manotazo corto sale rápido; la palomita completa tarda: por eso conviene pararse bien
+  keeper.diveDur = clamp((0.12 + dist * 0.115) * (durScale || 1), 0.11, 0.60);
+  keeper.diveStart = startAt === undefined ? now : startAt;
   keeper.committed = true;
-  // penalización si volás después del contacto (tiempo de reacción humano)
-  keeper.reactionPenalty = (shooter.kickT >= 0 && now > shooter.kickT) ? 0.10 : 0;
+}
+function tryDive() {
+  if (G.mode !== 'save' || keeper.committed) return;
+  if (G.state !== 'prep' && G.state !== 'runup' && G.state !== 'flight') return;
+  commitDive(keeperAimPoint(), DIFF.reachUser, undefined, DIFF.diveUser);
+  Audio_.dive();
 }
 function keeperHandAt(time) {
-  if (!keeper.committed || keeper.diveStart < 0) return { ...keeper.handStart, prog: 0 };
-  const DIVE_T = 0.46;
-  const el2 = time - keeper.diveStart - keeper.reactionPenalty;
-  const prog = clamp(el2 / DIVE_T, 0, 1);
+  if (!keeper.committed || keeper.diveStart < 0) {
+    const r = keeperRestHand(); return { x: r.x, y: r.y, prog: 0 };
+  }
+  const prog = clamp((time - keeper.diveStart) / keeper.diveDur, 0, 1);
   const e = easeOut(prog);
   return {
-    x: lerp(keeper.handStart.x, keeper.target.x, e),
-    y: lerp(keeper.handStart.y, keeper.target.y, e),
+    x: lerp(keeper.diveFrom.x, keeper.target.x, e),
+    y: lerp(keeper.diveFrom.y, keeper.target.y, e),
     prog
   };
+}
+// El cuerpo viaja menos que la mano, pero también tapa
+function keeperBodyX() {
+  if (!keeper.committed) return keeper.x;
+  return lerp(keeper.diveFrom.x, keeper.target.x, easeOut(keeperHandAt(now).prog) * 0.6);
 }
 function resolveShot(cross) {
   // cross = {x, y, t}
   const hand = keeperHandAt(cross.t);
-  // el arquero humano tiene un poco más de alcance que la CPU (se siente mejor jugar)
-  const CATCH = G.mode === 'save' ? 0.75 : 0.60;
+  const CATCH = G.mode === 'save' ? DIFF.catchUser : DIFF.catchCpu;
   const inGoal = Math.abs(cross.x) < GOAL_HW + 0.02 && cross.y > 0 && cross.y < GOAL_H + 0.02;
   const postHit = Math.abs(Math.abs(cross.x) - GOAL_HW) < BALL_R + POST_R ||
                   Math.abs(cross.y - GOAL_H) < BALL_R + POST_R;
-  const dx = cross.x - hand.x, dy = cross.y - hand.y;
-  const d = Math.hypot(dx, dy * 1.05);
-  const reachOK = hand.prog > 0.45 || !keeper.committed;
-  const saved = inGoal && d < CATCH * (reachOK ? 1 : 0.72);
+  // dos zonas de atajada: la mano estirada y el cuerpo, que viaja más lento
+  const d = Math.hypot(cross.x - hand.x, (cross.y - hand.y) * 1.05);
+  const e = keeper.committed ? easeOut(hand.prog) : 0;
+  const bodyX = keeper.committed ? lerp(keeper.diveFrom.x, keeper.target.x, e * 0.6) : keeper.x;
+  const bodyY = keeper.committed ? lerp(1.0, clamp(keeper.target.y, 0.4, 1.5), e * 0.6) : 1.0;
+  const dBody = Math.hypot(cross.x - bodyX, (cross.y - bodyY) * 0.8);
+  const saved = inGoal && (d < CATCH || dBody < CATCH * 0.78);
 
   let kind;
   if (saved) kind = 'save';
@@ -1239,7 +1389,8 @@ function endSession() {
   const detail = isSave
     ? (cnt('save') + ' atajadas · ' + cnt('goal') + ' goles recibidos · ' + (cnt('miss') + cnt('post')) + ' desviados')
     : (cnt('goal') + ' goles · ' + cnt('save') + ' atajados · ' + cnt('miss') + ' afuera · ' + cnt('post') + ' al palo');
-  el('endLine').innerHTML = line + '<br>' + detail + '   ·   ' + G.teamUser.n + ' vs ' + G.teamCpu.n;
+  el('endLine').innerHTML = line + '<br>' + detail + '   ·   ' + G.teamUser.n + ' vs ' + G.teamCpu.n +
+    '   ·   ' + DIFF.label;
   const list = el('shotlist'); list.innerHTML = '';
   G.results.forEach((r, i) => {
     const d = document.createElement('div');
@@ -1265,6 +1416,14 @@ document.querySelectorAll('.mode').forEach(m => {
 });
 
 /* ------------------------------------------------------------ ANIMACIÓN */
+// Avance de la carrera 0..1. Con paradinha frena antes de llegar y vuelve a arrancar.
+function runK(t, plan) {
+  const k = clamp(t / plan.runDur, 0, 1);
+  if (!plan.stutter) return smooth(k);
+  if (k < 0.50) return smooth(k / 0.50) * 0.60;
+  if (k < 0.70) return 0.60;
+  return 0.60 + smooth((k - 0.70) / 0.30) * 0.40;
+}
 function shooterPose(state, t) {
   const p = newPose();
   const plan = shotPlan;
@@ -1276,10 +1435,10 @@ function shooterPose(state, t) {
     p.headP = 0.1;
     return p;
   }
-  const dur = plan.runDur;
   if (state === 'runup') {
-    const k = clamp(t / dur, 0, 1);
-    const cyc = k * 3.1 * TAU;
+    const k = runK(t, plan);
+    const raw = clamp(t / plan.runDur, 0, 1);
+    const cyc = k * 3.4 * TAU;
     const sw = Math.sin(cyc) * (0.55 + 0.35 * k);
     p.hipL = sw; p.hipR = -sw;
     p.kneeL = -Math.max(0, -sw) * 1.5 - 0.18;
@@ -1290,6 +1449,11 @@ function shooterPose(state, t) {
     p.lean = 0.16 + 0.12 * k;
     p.y = Math.abs(Math.sin(cyc)) * 0.045;
     p.headP = 0.16;
+    // el amague: mira un palo mientras corre (a veces te miente)
+    if (plan.tell) {
+      const look = -plan.tell * 0.5 * Math.min(1, raw * 2.2) * (raw > 0.88 ? (1 - raw) / 0.12 : 1);
+      p.headY = look; p.twist = look * 0.35;
+    }
     return p;
   }
   // patada + continuación
@@ -1313,7 +1477,7 @@ function shooterRootMatrix(state, t) {
   const plantZ = SPOT_Z + 0.30;
   let x = startX, z = startZ, face = PI;
   if (state === 'runup' && plan) {
-    const k = smooth(clamp(t / plan.runDur, 0, 1));
+    const k = runK(t, plan);
     x = lerp(startX, plantX, k); z = lerp(startZ, plantZ, k);
     face = PI + Math.atan2(plantX - startX, -(plantZ - startZ)) * 0.35;
   } else if (state === 'flight' || state === 'result') {
@@ -1329,17 +1493,23 @@ function keeperPose() {
   const p = newPose();
   const h = keeperHandAt(now);
   const prog = h.prog;
-  const side = Math.sign(keeper.target.x || 0.0001);
+  const side = Math.sign((keeper.target.x - keeper.diveFrom.x) || 0.0001);
   const lowDive = keeper.target.y < 1.0;
   if (!keeper.committed) {
-    const b = Math.sin(now * 3.4) * 0.05;
+    // en la línea: rebota, se abre de brazos y hace pasitos laterales al moverse
+    const b = Math.sin(now * 3.6) * 0.05;
+    const step = Math.sin(now * 8.5) * clamp(Math.abs(keeper.vx) / 2.4, 0, 1);
     p.crouch = 0.16 + b * 0.4;
     p.lean = 0.24;
     p.shL = -0.35; p.shR = -0.35;
-    p.abL = 0.85; p.abR = 0.85;
+    p.abL = 0.85 + Math.sin(now * 4.4) * 0.24;
+    p.abR = 0.85 + Math.sin(now * 4.4 + 1.2) * 0.24;
     p.elL = 0.55; p.elR = 0.55;
-    p.hipL = 0.30; p.hipR = 0.30; p.kneeL = -0.62; p.kneeR = -0.62;
+    p.hipL = 0.30 + step * 0.34; p.hipR = 0.30 - step * 0.34;
+    p.kneeL = -0.62 - Math.max(0, step) * 0.3; p.kneeR = -0.62 - Math.max(0, -step) * 0.3;
     p.headP = 0.05;
+    p.headY = clamp(-keeper.vx * 0.12, -0.35, 0.35);
+    p.y = Math.max(0, Math.sin(now * 3.6)) * 0.03;
     return p;
   }
   const e = easeOut(prog);
@@ -1421,7 +1591,7 @@ function updateCamera(dt) {
   let fovT = 55 * PI/180;
   if (G.state !== 'menu' && G.state !== 'end') {
     if (G.state === 'result') fovT = 47 * PI/180;
-    else fovT = (G.mode === 'save' ? 64 : 42) * PI/180;
+    else fovT = (G.mode === 'save' ? (camMode === 'back' ? 55 : 64) : 35) * PI/180;
   }
   cam.fov = lerp(cam.fov, fovT, 1 - Math.pow(0.02, dt));
   focal = (H / 2) / Math.tan(cam.fov / 2);
@@ -1456,19 +1626,26 @@ function updateCamera(dt) {
     return;
   }
 
-  if (G.mode === 'save') {
-    // PRIMERA PERSONA del arquero
+  if (G.mode === 'save' && camMode === 'back') {
+    // DETRÁS DEL ARCO: ves los dos palos, el travesaño, la espalda del arquero y la corrida.
+    // Es una cámara fija a propósito: así apuntar con el puntero es siempre exacto.
+    // Apenas por debajo del travesaño: el arco enmarca la jugada y el pateador se ve por adentro.
+    cam.x = lerp(cam.x, 0, 1 - Math.pow(0.001, dt));
+    cam.y = lerp(cam.y, 2.35, 1 - Math.pow(0.001, dt));
+    cam.z = lerp(cam.z, -5.8, 1 - Math.pow(0.001, dt));
+    cam.roll = lerp(cam.roll, 0, 1 - Math.pow(0.001, dt));
+    lookAtPoint(V(0, 1.2, 9.5), 0, 0);
+  } else if (G.mode === 'save') {
+    // PRIMERA PERSONA del arquero (tecla C)
     const h = keeperHandAt(now);
-    const e = h.prog ? easeOut(h.prog) : 0;
-    const side = Math.sign(keeper.target.x || 0.0001);
-    const lowDive = keeper.target.y < 1.0;
-    const tx = keeper.committed ? keeper.target.x * 0.46 * e : 0;
-    const ty = 1.70 - (keeper.committed ? (lowDive ? 0.72 : 0.05) * e : 0) - (keeper.committed ? 0 : Math.sin(now * 3.4) * 0.03);
-    cam.x = lerp(cam.x, tx, 1 - Math.pow(0.001, dt));
+    const e = keeper.committed ? easeOut(h.prog) : 0;
+    const side = Math.sign((keeper.target.x - keeper.diveFrom.x) || 0.0001);
+    const lowDive = keeper.committed && keeper.target.y < 1.0;
+    const ty = 1.70 - (lowDive ? 0.72 : 0.05) * e - (keeper.committed ? 0 : Math.sin(now * 3.4) * 0.03);
+    cam.x = lerp(cam.x, keeperBodyX(), 1 - Math.pow(0.001, dt));
     cam.y = lerp(cam.y, ty, 1 - Math.pow(0.001, dt));
     cam.z = 0.34;
     cam.roll = lerp(cam.roll, keeper.committed ? -side * e * (lowDive ? 0.75 : 0.5) : 0, 1 - Math.pow(0.002, dt));
-    // la mirada sigue al pateador y a la pelota mientras viene de frente
     let lookAt;
     if (ball.live && ball.p.z > 1.2) lookAt = ball.p;
     else if (ball.live) lookAt = V(ball.p.x, clamp(ball.p.y, 0.4, 2.4), 1.2);
@@ -1486,14 +1663,14 @@ function updateCamera(dt) {
     let target;
     if (G.state === 'flight') {
       const k = clamp((now - (shooter.kickT < 0 ? now : shooter.kickT)) * 1.3, 0, 1);
-      target = { x: lerp(0.2, ball.p.x * 0.30, k), y: lerp(3.15, 2.45, k), z: lerp(18.6, 13.2, k) };
+      target = { x: lerp(0, ball.p.x * 0.30, k), y: lerp(3.3, 2.6, k), z: lerp(21.5, 14.5, k) };
     } else {
-      target = { x: 0.2 + G.aimX * 0.5, y: 3.15, z: 18.6 };
+      target = { x: 0, y: 3.3, z: 21.5 };
     }
     cam.x = lerp(cam.x, target.x, 1 - Math.pow(0.004, dt));
     cam.y = lerp(cam.y, target.y, 1 - Math.pow(0.004, dt));
     cam.z = lerp(cam.z, target.z, 1 - Math.pow(0.004, dt));
-    const look = ball.live ? V(ball.p.x * 0.55, clamp(ball.p.y, 0.7, 2.6), Math.min(ball.p.z, 3.0)) : V(G.aimX * 1.6, 1.15, 0.3);
+    const look = ball.live ? V(ball.p.x * 0.55, clamp(ball.p.y, 0.7, 2.6), Math.min(ball.p.z, 3.0)) : V(0, 1.15, 0.3);
     const dx = look.x - cam.x, dy = look.y - cam.y, dz = look.z - cam.z;
     cam.yaw = angLerp(cam.yaw, Math.atan2(dx, dz) + sx, 1 - Math.pow(0.002, dt));
     cam.pitch = lerp(cam.pitch, Math.atan2(dy, Math.hypot(dx, dz)) + sy, 1 - Math.pow(0.002, dt));
@@ -1507,8 +1684,8 @@ function drawKeeperFP() {
   const kit = keeper.kit;
   const m = humanMeshes(kit);
   const h = keeperHandAt(now);
-  const e = h.prog ? easeOut(h.prog) : 0;
-  const side = Math.sign(keeper.target.x || 0.0001);
+  const e = keeper.committed ? easeOut(h.prog) : 0;
+  const side = Math.sign((keeper.target.x - keeper.diveFrom.x) || 0.0001);
   const bob = Math.sin(now * 3.4) * 0.02;
 
   for (const s of [-1, 1]) {
@@ -1555,13 +1732,12 @@ function drawScene(dt) {
   shadowAt(sr.x, sr.z, 0.42, 0.34);
   drawHuman(sr.m, sPose, shooter.kit, { detail: true });
 
-  // arquero: primera persona salvo en la repetición del resultado
-  if (G.mode === 'save' && G.state !== 'result') {
+  // arquero: cuerpo entero, salvo en primera persona (donde sólo se ven brazos y guantes)
+  if (G.mode === 'save' && camMode === 'fp' && G.state !== 'result') {
     drawKeeperFP();
   } else {
-    const h = keeperHandAt(now);
-    const e = h.prog ? easeOut(h.prog) : 0;
-    const kx = keeper.committed ? keeper.target.x * 0.5 * e : 0;
+    const e = keeper.committed ? easeOut(keeperHandAt(now).prog) : 0;
+    const kx = keeperBodyX();
     const kRoot = m4chain(m4t(kx, 0, 0.34), m4ry(0));
     shadowAt(kx, 0.34, 0.45 + e * 0.5, 0.32);
     drawHuman(kRoot, keeperPose(), keeper.kit, { detail: true });
@@ -1586,14 +1762,50 @@ function drawOverlay() {
   // mira / retícula
   if (G.state === 'menu' || G.state === 'end' || G.state === 'result') return;
   let cx = pointer.x * W, cy = pointer.y * H;
+  const proj0 = p => { const c = toCam(p); return c.z > 0.4 ? project(c) : null; };
   if (G.mode === 'shoot') {
-    // la mira se dibuja donde realmente va a ir la pelota (proyectada sobre el arco)
-    const t = aimToGoalPoint();
-    const c = toCam(V(t.x, t.y, 0.06));
-    if (c.z > 0.4) { const s = project(c); cx = s[0]; cy = s[1]; }
+    // la mira se dibuja donde realmente va a ir la pelota
+    const t = shooterAimPoint();
+    const sp = proj0(V(t.x, t.y, 0.06));
+    if (sp) { cx = sp[0]; cy = sp[1]; }
   }
   ctx2.save();
-  if (G.mode === 'save') {
+  if (G.mode === 'save' && camMode === 'back') {
+    // Marca el punto real al que llega la mano y hasta dónde da el alcance desde donde estás parado.
+    const locked = keeper.committed;
+    const aim = locked ? keeper.target : clampToReach(keeperAimPoint(), DIFF.reachUser, keeper.x);
+    const sp = proj0(V(aim.x, aim.y, 0.04));
+    if (sp) { cx = sp[0]; cy = sp[1]; }
+    // franja de alcance sobre la línea: hasta acá llegás desde donde estás parado
+    if (!locked) {
+      const x1 = clamp(keeper.x - DIFF.reachUser, -3.66, 3.66);
+      const x2 = clamp(keeper.x + DIFF.reachUser, -3.66, 3.66);
+      const pts = [];
+      for (let i = 0; i <= 12; i++) { const q = proj0(V(lerp(x1, x2, i / 12), 0.05, 0.03)); if (q) pts.push(q); }
+      if (pts.length > 1) {
+        ctx2.strokeStyle = 'rgba(56,224,122,.30)'; ctx2.lineWidth = 7; ctx2.lineCap = 'round';
+        ctx2.beginPath(); ctx2.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx2.lineTo(pts[i][0], pts[i][1]);
+        ctx2.stroke(); ctx2.lineCap = 'butt';
+      }
+      const k0 = proj0(V(keeper.x, 0.05, 0.03));
+      if (k0) {
+        ctx2.fillStyle = 'rgba(56,224,122,.95)';
+        ctx2.beginPath();
+        ctx2.moveTo(k0[0], k0[1] - 11); ctx2.lineTo(k0[0] - 8, k0[1] + 3); ctx2.lineTo(k0[0] + 8, k0[1] + 3);
+        ctx2.closePath(); ctx2.fill();
+      }
+    }
+    ctx2.strokeStyle = locked ? 'rgba(56,224,122,.9)' : 'rgba(255,255,255,.9)';
+    ctx2.lineWidth = 2.5;
+    ctx2.beginPath(); ctx2.arc(cx, cy, locked ? 26 : 19, 0, TAU); ctx2.stroke();
+    ctx2.beginPath();
+    ctx2.moveTo(cx - 30, cy); ctx2.lineTo(cx - 9, cy);
+    ctx2.moveTo(cx + 9, cy); ctx2.lineTo(cx + 30, cy);
+    ctx2.moveTo(cx, cy - 30); ctx2.lineTo(cx, cy - 9);
+    ctx2.moveTo(cx, cy + 9); ctx2.lineTo(cx, cy + 30);
+    ctx2.stroke();
+  } else if (G.mode === 'save') {
     const locked = keeper.committed;
     ctx2.strokeStyle = locked ? 'rgba(56,224,122,.85)' : 'rgba(255,255,255,.85)';
     ctx2.lineWidth = 2;
@@ -1604,10 +1816,6 @@ function drawOverlay() {
     ctx2.moveTo(cx, cy - 34); ctx2.lineTo(cx, cy - 10);
     ctx2.moveTo(cx, cy + 10); ctx2.lineTo(cx, cy + 34);
     ctx2.stroke();
-    if (!locked) {
-      ctx2.fillStyle = 'rgba(255,255,255,.7)'; ctx2.font = '11px Trebuchet MS'; ctx2.textAlign = 'center';
-      ctx2.fillText('VOLAR ACÁ', cx, cy + 50);
-    }
   } else {
     ctx2.strokeStyle = 'rgba(255,220,80,.9)'; ctx2.lineWidth = 2.5;
     ctx2.beginPath(); ctx2.arc(cx, cy, 15, 0, TAU); ctx2.stroke();
@@ -1627,7 +1835,8 @@ function drawOverlay() {
 function updateHint() {
   if (hintOverride > 0) { UI.hint.textContent = hintText; return; }
   if (G.mode === 'save') {
-    if (G.state === 'prep' || G.state === 'runup') UI.hint.textContent = 'MOVÉ EL MOUSE PARA ELEGIR EL PALO · CLICK / ESPACIO PARA VOLAR';
+    if (G.state === 'prep' || G.state === 'runup')
+      UI.hint.textContent = 'DESLIZÁ PARA PARAR AL ARQUERO DONDE QUIERAS · CLICK / ESPACIO PARA VOLAR · C CAMBIA LA CÁMARA';
     else if (G.state === 'flight') UI.hint.textContent = keeper.committed ? '¡AGUANTÁ!' : '¡VOLÁ AHORA!';
     else UI.hint.textContent = '';
   } else {
@@ -1637,6 +1846,30 @@ function updateHint() {
     else if (G.state === 'runup') UI.hint.textContent = 'CARRERA...';
     else UI.hint.textContent = '';
   }
+}
+// El arquero sobre la línea: lo movés vos deslizando, o la CPU amaga sola.
+function updateKeeper(dt) {
+  const live = G.state === 'prep' || G.state === 'runup' || G.state === 'flight' || G.state === 'aim';
+  if (!live || keeper.committed) { keeper.vx = lerp(keeper.vx, 0, 0.15); return; }
+  let tx, spd;
+  if (G.mode === 'save') {
+    tx = clamp(keeperAimPoint().x, -3.05, 3.05);
+    spd = DIFF.moveUser;
+  } else {
+    const f = keeper.feint;
+    if (now > f.nextJump) {                       // saltito/amague hacia un palo
+      f.jumpDir = Math.random() < 0.5 ? -1 : 1;
+      f.jumpAmp = rnd(0.25, 0.75);
+      f.jumpT = now + rnd(0.25, 0.55);
+      f.nextJump = now + rnd(0.7, 1.7);
+    }
+    tx = clamp(Math.sin(now * f.freq + f.ph) * f.amp + f.bias +
+               (now < f.jumpT ? f.jumpDir * f.jumpAmp : 0), -1.6, 1.6);
+    spd = 3.5;
+  }
+  const step = clamp(tx - keeper.x, -spd * dt, spd * dt);
+  keeper.x += step;
+  keeper.vx = step / Math.max(dt, 1e-4);
 }
 function update(dt) {
   now += dt;
@@ -1661,7 +1894,8 @@ function update(dt) {
         UI.curveInd.textContent = (G.curve < 0 ? '◀ COMBA IZQUIERDA ' : 'COMBA DERECHA ▶') + '  ' + Math.round(Math.abs(G.curve) * 100) + '%';
       } else UI.curveInd.classList.remove('show');
     }
-    if (G.state === 'prep' && G.t > 1.5) { G.state = 'runup'; G.t = 0; }
+    updateKeeper(dt);
+    if (G.state === 'prep' && G.t > 2.1) { G.state = 'runup'; G.t = 0; }
     if (G.state === 'runup' && shotPlan && G.t >= shotPlan.runDur) {
       shooter.kickT = now;
       doKick();
@@ -1690,6 +1924,7 @@ resize();
 buildStaticMeshes();
 buildStands();
 buildTeamGrid();
+buildDiffRow();
 // jugadores de ambiente para la pantalla de menú
 G.kitUserField = kitOf(TEAMS[0], false);
 G.kitCpuField = kitOf(TEAMS[1], false);
