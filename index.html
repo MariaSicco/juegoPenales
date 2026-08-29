@@ -70,7 +70,8 @@
     animation:rise .8s ease 1.5s both, pulse 2.1s ease-in-out 2.3s infinite}
   @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
   .crPick{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:1.5px;
-    color:rgba(255,255,255,.32);animation:rise .8s ease 1.9s both}
+    color:rgba(255,255,255,.32);animation:rise .8s ease 1.9s both;display:none}
+  .crPick.show{display:block}
   .crPick label{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
   .crPick input{display:none}
   @media (prefers-reduced-motion: reduce){
@@ -1039,9 +1040,11 @@ const FOTO_KEY = 'penales3d.creador';
 
 function setCreatorPhoto(src) {
   const img = document.getElementById('crImg'), fb = document.getElementById('crFallback');
-  if (!img || !src) return;
-  img.onload = () => { img.hidden = false; if (fb) fb.style.display = 'none'; };
-  img.onerror = () => { img.hidden = true; if (fb) fb.style.display = ''; };
+  const pick = document.querySelector('.crPick');
+  if (!img || !src) { if (pick) pick.classList.add('show'); return; }
+  // el link para elegir foto sólo aparece si no hay ninguna: con foto puesta, estorba
+  img.onload = () => { img.hidden = false; if (fb) fb.style.display = 'none'; if (pick) pick.classList.remove('show'); };
+  img.onerror = () => { img.hidden = true; if (fb) fb.style.display = ''; if (pick) pick.classList.add('show'); };
   img.src = src;
 }
 function applyCreatorName() {
@@ -1217,7 +1220,15 @@ window.addEventListener('touchend', () => {
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (!introDone) { closeIntro(); return; }
+  if (!introDone) {
+    if (e.code === 'KeyF') {                       // cambiar la foto sin el link a la vista
+      const pick = document.querySelector('.crPick');
+      if (pick) pick.classList.add('show');
+      const f = document.getElementById('crFile'); if (f) f.click();
+      return;
+    }
+    closeIntro(); return;
+  }
   if (e.code === 'Space') { e.preventDefault(); pressDown(e); }
   if (e.code === 'KeyM') { const on = Audio_.toggle(); flashHint(on ? 'SONIDO ON' : 'SONIDO OFF'); }
   if (e.code === 'KeyC' && G.mode === 'save') {

@@ -14,8 +14,10 @@ Para poner la foto hay tres caminos, en este orden de prioridad:
 1. **Embebida**: pegar la imagen como *data URI* en la constante `FOTO_CREADOR` del `index.html`.
    Es la única forma de que viaje con el archivo y se vea en cualquier dispositivo.
 2. **Al lado del archivo**: dejar la foto como `creador.jpg` en la misma carpeta que `index.html`.
-3. **Desde el propio juego**: el link *«elegir foto del creador»* de la portada. La imagen se
-   achica y se guarda **sólo en ese navegador** (no se sube a ningún lado).
+3. **Desde el propio juego**: el link *«elegir foto del creador»* de la portada, que **sólo
+   aparece si todavía no hay foto**. La imagen se achica y se guarda **sólo en ese navegador**
+   (no se sube a ningún lado). Con la foto ya puesta el link desaparece; para cambiarla,
+   apretar **F** en la portada.
 
 Si no hay ninguna, se muestra una silueta y la portada igual queda prolija.
 El nombre debajo del título sale de la constante `NOMBRE_CREADOR` (hoy: **Cruz Gonzalez Sicco**).
