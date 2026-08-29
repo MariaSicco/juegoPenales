@@ -18,7 +18,7 @@ Para poner la foto hay tres caminos, en este orden de prioridad:
    achica y se guarda **sólo en ese navegador** (no se sube a ningún lado).
 
 Si no hay ninguna, se muestra una silueta y la portada igual queda prolija.
-El nombre debajo del título sale de la constante `NOMBRE_CREADOR`.
+El nombre debajo del título sale de la constante `NOMBRE_CREADOR` (hoy: **Cruz Gonzalez Sicco**).
 
 ## Cómo se juega
 
