@@ -3,6 +3,23 @@
 Juego de penales en 3D, en un solo archivo HTML. **No necesita instalar nada ni tener internet:
 abrí `index.html` con el navegador (doble click) y listo.**
 
+## La portada
+
+Al abrir el juego aparece una portada con la foto del creador y el título
+**CREADOR DEL JUEGO**, con el estadio girando de fondo. Se entra con un click, un toque
+o cualquier tecla (y a los 9 segundos pasa sola).
+
+Para poner la foto hay tres caminos, en este orden de prioridad:
+
+1. **Embebida**: pegar la imagen como *data URI* en la constante `FOTO_CREADOR` del `index.html`.
+   Es la única forma de que viaje con el archivo y se vea en cualquier dispositivo.
+2. **Al lado del archivo**: dejar la foto como `creador.jpg` en la misma carpeta que `index.html`.
+3. **Desde el propio juego**: el link *«elegir foto del creador»* de la portada. La imagen se
+   achica y se guarda **sólo en ese navegador** (no se sube a ningún lado).
+
+Si no hay ninguna, se muestra una silueta y la portada igual queda prolija.
+El nombre debajo del título sale de la constante `NOMBRE_CREADOR`.
+
 ## Cómo se juega
 
 Elegís tu equipo, la computadora sortea el rival y elegís uno de los dos modos.

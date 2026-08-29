@@ -24,6 +24,58 @@
     padding:18px;text-align:center;z-index:10}
   .hidden{display:none !important}
 
+  /* ---------- PORTADA / CREADOR ---------- */
+  #intro{background:radial-gradient(ellipse at 50% 40%, rgba(18,44,70,.70) 0%, rgba(4,8,14,.93) 52%, rgba(2,4,7,.985) 100%);
+    gap:0;cursor:pointer;animation:introIn .5s ease both}
+  @keyframes introIn{from{opacity:0}to{opacity:1}}
+  #intro.out{animation:introOut .55s cubic-bezier(.4,0,.2,1) both}
+  @keyframes introOut{to{opacity:0;transform:scale(1.04)}}
+  .crEyebrow{display:flex;align-items:center;gap:14px;font-family:var(--f-disp);font-size:13px;
+    letter-spacing:6px;color:rgba(255,255,255,.5);margin-bottom:26px;
+    animation:rise .7s cubic-bezier(.2,.8,.3,1) both}
+  .crEyebrow::before,.crEyebrow::after{content:"";width:38px;height:1px;background:rgba(255,255,255,.28)}
+  .crRing{padding:2.5px;border-radius:22px;
+    background:linear-gradient(150deg,#ffcc33 0%,#38e07a 52%,#2a6fd6 100%);
+    box-shadow:0 0 52px rgba(56,224,122,.22), 0 26px 60px rgba(0,0,0,.72);
+    animation:cardIn .9s cubic-bezier(.2,.8,.3,1) .12s both}
+  @keyframes cardIn{from{opacity:0;transform:scale(.93) translateY(16px)}to{opacity:1;transform:none}}
+  .crFrame{position:relative;width:min(54vw,242px);aspect-ratio:3/4;border-radius:20px;overflow:hidden;
+    background:#0d141d}
+  .crFrame img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block}
+  .crFrame::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.07), rgba(0,0,0,.42) 78%)}
+  .crSweep{position:absolute;top:-30%;left:-70%;width:45%;height:160%;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);
+    transform:skewX(-18deg);animation:sweep 1.5s cubic-bezier(.3,0,.2,1) .55s both}
+  @keyframes sweep{from{left:-70%}to{left:135%}}
+  .crFallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,#16273a,#0b111a)}
+  .crTitle{margin-top:26px;font-family:var(--f-disp);font-weight:700;letter-spacing:6px;
+    font-size:clamp(26px,6.4vw,50px);line-height:1;display:flex;gap:.36em;flex-wrap:wrap;justify-content:center}
+  .crTitle span{animation:rise .8s cubic-bezier(.2,.8,.3,1) both}
+  .crTitle span:nth-child(1){animation-delay:.62s}
+  .crTitle span:nth-child(2){animation-delay:.72s;color:var(--acc)}
+  .crTitle span:nth-child(3){animation-delay:.82s}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .crRule{height:2px;width:0;margin-top:20px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,var(--acc2),transparent);
+    animation:ruleIn .9s cubic-bezier(.2,.8,.3,1) 1.0s both}
+  @keyframes ruleIn{to{width:min(70vw,320px)}}
+  .crGame{margin-top:16px;font-family:var(--f-disp);font-size:clamp(15px,3.4vw,20px);letter-spacing:4px;
+    color:rgba(255,255,255,.62);animation:rise .8s cubic-bezier(.2,.8,.3,1) 1.15s both}
+  .crGo{position:absolute;bottom:46px;left:0;right:0;text-align:center;font-family:var(--f-disp);
+    font-size:14px;letter-spacing:4px;color:rgba(255,255,255,.72);
+    animation:rise .8s ease 1.5s both, pulse 2.1s ease-in-out 2.3s infinite}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+  .crPick{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:1.5px;
+    color:rgba(255,255,255,.32);animation:rise .8s ease 1.9s both}
+  .crPick label{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .crPick input{display:none}
+  @media (prefers-reduced-motion: reduce){
+    #intro *,#intro{animation-duration:.01ms !important;animation-delay:0s !important}
+    .crRule{width:min(70vw,320px)} .crSweep{display:none}
+  }
+
   /* ---------- MENU ---------- */
   #menu{background:radial-gradient(ellipse at 50% 20%, rgba(14,40,64,.72) 0%, rgba(5,9,16,.86) 55%, rgba(2,4,8,.94) 100%);
     overflow-y:auto;justify-content:flex-start;padding-top:26px;padding-bottom:26px}
@@ -124,8 +176,32 @@
   <div id="hint"></div>
 </div>
 
+<!-- ================= PORTADA ================= -->
+<div id="intro" class="layer">
+  <div class="crEyebrow">PENALES 3D</div>
+  <div class="crRing">
+    <div class="crFrame">
+      <div class="crFallback" id="crFallback">
+        <svg width="104" height="104" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="4.2" fill="#31506e"/>
+          <path d="M3.6 21c0-4.3 3.8-7.2 8.4-7.2s8.4 2.9 8.4 7.2z" fill="#31506e"/>
+        </svg>
+      </div>
+      <img id="crImg" alt="Foto del creador del juego" hidden>
+      <div class="crSweep"></div>
+    </div>
+  </div>
+  <div class="crTitle"><span>CREADOR</span><span>DEL</span><span>JUEGO</span></div>
+  <div class="crRule"></div>
+  <div class="crGame" id="crName">ATAJAR Y PATEAR PENALES EN 3D</div>
+  <div class="crGo">TOCÁ PARA ENTRAR</div>
+  <div class="crPick">
+    <label>📷 elegir foto del creador<input type="file" id="crFile" accept="image/*"></label>
+  </div>
+</div>
+
 <!-- ================= MENU ================= -->
-<div id="menu" class="layer">
+<div id="menu" class="layer hidden">
   <h1>PENALES <span>3D</span></h1>
   <div class="sub">ATAJÁ EN PRIMERA PERSONA · PATEÁ A LA RED · 5 PELOTAS POR SESIÓN</div>
 
@@ -951,6 +1027,69 @@ const teammates = [];
 let now = 0, last = 0, camShake = 0;
 let shotPlan = null;   // datos del remate en curso
 
+/* ------------------------------------------------- PORTADA DEL CREADOR */
+// Foto embebida. Si está vacía, se busca "creador.jpg" al lado del html,
+// y si no, la que el propio jugador haya elegido en este navegador.
+const FOTO_CREADOR = '';
+// Poné acá el nombre y aparece bajo el título de la portada.
+const NOMBRE_CREADOR = '';
+const FOTO_KEY = 'penales3d.creador';
+
+function setCreatorPhoto(src) {
+  const img = document.getElementById('crImg'), fb = document.getElementById('crFallback');
+  if (!img || !src) return;
+  img.onload = () => { img.hidden = false; if (fb) fb.style.display = 'none'; };
+  img.onerror = () => { img.hidden = true; if (fb) fb.style.display = ''; };
+  img.src = src;
+}
+function applyCreatorName() {
+  if (!NOMBRE_CREADOR) return;
+  const n = document.getElementById('crName');
+  if (n) { n.textContent = NOMBRE_CREADOR; n.style.color = '#fff'; n.style.letterSpacing = '5px'; }
+}
+function loadCreatorPhoto() {
+  let saved = null;
+  try { saved = localStorage.getItem(FOTO_KEY); } catch (e) { /* modo privado */ }
+  setCreatorPhoto(FOTO_CREADOR || saved || 'creador.jpg');
+}
+// El jugador puede poner su propia foto: se achica y se guarda en este navegador.
+function wireCreatorPicker() {
+  const inp = document.getElementById('crFile');
+  if (!inp) return;
+  const box = document.querySelector('.crPick');
+  for (const ev of ['click', 'touchend', 'touchstart']) {
+    inp.addEventListener(ev, e => e.stopPropagation());
+    if (box) box.addEventListener(ev, e => e.stopPropagation());
+  }
+  inp.addEventListener('change', () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const w = 620, h = Math.round(im.height * w / im.width);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(im, 0, 0, w, h);
+        const url = c.toDataURL('image/jpeg', 0.86);
+        setCreatorPhoto(url);
+        try { localStorage.setItem(FOTO_KEY, url); } catch (e) { /* sin espacio: igual se ve ahora */ }
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  });
+}
+let introDone = false;
+function closeIntro() {
+  if (introDone) return;
+  introDone = true;
+  Audio_.init(); Audio_.resume();
+  const intro = document.getElementById('intro');
+  intro.classList.add('out');
+  setTimeout(() => { intro.classList.add('hidden'); UI.menu.classList.remove('hidden'); }, 520);
+}
+
 /* ------------------------------------------------------------------ UI */
 const el = id => document.getElementById(id);
 const UI = {
@@ -1073,6 +1212,7 @@ window.addEventListener('touchend', () => {
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
+  if (!introDone) { closeIntro(); return; }
   if (e.code === 'Space') { e.preventDefault(); pressDown(e); }
   if (e.code === 'KeyM') { const on = Audio_.toggle(); flashHint(on ? 'SONIDO ON' : 'SONIDO OFF'); }
   if (e.code === 'KeyC' && G.mode === 'save') {
@@ -1925,6 +2065,12 @@ buildStaticMeshes();
 buildStands();
 buildTeamGrid();
 buildDiffRow();
+loadCreatorPhoto();
+applyCreatorName();
+wireCreatorPicker();
+el('intro').addEventListener('click', closeIntro);
+el('intro').addEventListener('touchend', e => { e.preventDefault(); closeIntro(); }, { passive: false });
+setTimeout(closeIntro, 9000);
 // jugadores de ambiente para la pantalla de menú
 G.kitUserField = kitOf(TEAMS[0], false);
 G.kitCpuField = kitOf(TEAMS[1], false);
